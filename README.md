@@ -73,7 +73,8 @@ Tam ekranda ESC menüye döner. Tam ekrandan çıkmak için **ESC'yi basılı tu
 
 ## İnternete yükleme (GitHub + Railway)
 1. **GitHub:** Klasörün tamamını yeni bir depoya yükle. 400'den fazla dosya olduğu için GitHub sitesinin "dosya sürükle" yöntemi yetmez (tek seferde en fazla 100 dosya); **GitHub Desktop** ya da `git` kullan. `.claude/` klasörü `.gitignore` ile dışarıda kalır.
-2. **Railway:** New Project → *Deploy from GitHub repo* → depoyu seç. Klasördeki `Dockerfile` sayesinde Railway siteyi kendisi kurar (Caddy ile statik site). Ek ayar gerekmez.
+2. **Railway:** New Project → *Deploy from GitHub repo* → depoyu seç. Klasördeki `Dockerfile` ve `Caddyfile` sayesinde Railway siteyi kendisi kurar (Caddy ile statik site). Ek ayar gerekmez. Kareler ve görseller tarayıcıda 1 gün saklanır; sayfa ve kod her açılışta yenilenir.
+   - İnternetten açılınca girişte **YÜKLENİYOR %…** yazar: kareler sunum sırasına göre iner, bitince "SUNUMA BAŞLA" açılır. Sınavdan önce siteyi tahtada bir kez açıp yüklemenin bitmesini bekle; sonraki açılışlar önbellekten anında olur.
 3. Railway'de *Settings → Networking → Generate Domain* ile adres al; o adresi akıllı tahtanın tarayıcısında aç.
 4. Tahtada internet yoksa: klasörü yine USB ile götürüp `index.html`'i açabilirsin.
 

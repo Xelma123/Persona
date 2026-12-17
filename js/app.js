@@ -46,6 +46,41 @@
   window.addEventListener('load', fit);
   fit();
 
+  /* ---------------------------------------------- yükleyici
+     İnternetten açılınca yüzlerce kare aynı anda istenirse hepsi birlikte geç iner.
+     Kareler sunum sırasına göre (önce menü açılışı, sonra 1., 2. bölüm…) aynı anda
+     6 tane indirilir; girişte yüzde görünür, her şey inince SUNUMA BAŞLA açılır. */
+  var LOADER = { q: [], total: 0, done: 0, busy: 0, finished: false };
+  function want(url, prio) {
+    var im = new Image();
+    LOADER.q.push({ im: im, url: url, prio: prio });
+    LOADER.total++;
+    return im;
+  }
+  function loaderPump() {
+    while (LOADER.busy < 6 && LOADER.q.length) {
+      (function (it) {
+        LOADER.busy++;
+        var fin = function () { LOADER.busy--; LOADER.done++; loaderUI(); loaderPump(); };
+        it.im.onload = function () { predecode(it.im); fin(); };
+        it.im.onerror = fin;
+        it.im.src = it.url;
+      })(LOADER.q.shift());
+    }
+    if (!LOADER.q.length && !LOADER.busy && !LOADER.finished) { LOADER.finished = true; loaderUI(); }
+  }
+  function loaderGo() {
+    LOADER.q.sort(function (a, b) { return a.prio - b.prio; });
+    loaderUI(); loaderPump();
+  }
+  function loaderUI() {
+    var h = $('#iHint'), b = $('#iStart');
+    if (!h || !b) return;
+    if (LOADER.finished) { h.textContent = G.ipucu || 'DOKUN ya da ENTER'; b.classList.remove('loading'); return; }
+    h.textContent = 'YÜKLENİYOR %' + Math.floor(LOADER.done * 100 / Math.max(1, LOADER.total));
+    b.classList.add('loading');
+  }
+
   var st = { scr: 'intro', mode: 'menu', sel: 0, sec: 0, busy: false, notes: false, t0: 0 };
   function show(id) {
     $$('.screen').forEach(function (s) { s.classList.toggle('active', s.id === id); });
@@ -75,6 +110,8 @@
 
   function start() {
     if (st.scr !== 'intro' || st.busy) return;
+    /* kareler inmeden başlarsa geçişler oynamaz: yükleme bitene kadar bekle */
+    if (!LOADER.finished) { toast('YÜKLENİYOR %' + Math.floor(LOADER.done * 100 / Math.max(1, LOADER.total)) + ' · BİRAZ BEKLE'); return; }
     st.busy = true;
     SFX.unlock();
     SFX.play('baslat');
@@ -190,9 +227,9 @@
   /* ---- boştaki arka plan: ileri-geri döngü (titremesiz)
      Kareler 0 → son → 0 gider; uçlarda hız sıfıra inip yön yumuşakça döner,
      ara konumlarda iki komşu kare harmanlanır. Ana menüde ve her alt menüde kullanılır. */
-  function loadFrames(dir, n) {
+  function loadFrames(dir, n, prio) {
     var arr = [];
-    for (var q = 1; q <= n; q++) { var im = new Image(); im.src = dir + pad(q) + '.jpg'; predecode(im); arr.push(im); }
+    for (var q = 1; q <= n; q++) arr.push(want(dir + pad(q) + '.jpg', prio));
     return arr;
   }
   function makeLoop(cvSel, isActive) {
@@ -222,13 +259,15 @@
     L.stop = function () { L.frames = null; $(cvSel).classList.remove('on'); };
     return L;
   }
-  var IDLE_MAIN = loadFrames('assets/menu/idle/', 20);
+  /* bölümün menüdeki sırası (yükleme önceliği için) */
+  function secIdx(alt) { for (var i = 0; i < B.length; i++) if (B[i].alt === alt) return i; return 9; }
+  var IDLE_MAIN = loadFrames('assets/menu/idle/', 20, 1);
   var mainLoop = makeLoop('#bgCv', function () { return st.scr === 'main'; });
   var subLoop = makeLoop('#subCv', function () { return st.scr === 'sub'; });
   var IDLE_SUB = {};
   Object.keys(window.SAHNELER || {}).forEach(function (k) {
     var sc = window.SAHNELER[k];
-    if (sc.idle) IDLE_SUB[k] = loadFrames('assets/menu/idle/' + k + '/', sc.idle);
+    if (sc.idle) IDLE_SUB[k] = loadFrames('assets/menu/idle/' + k + '/', sc.idle, 11 + secIdx(k) * 3);
   });
   function startIdle() { if (!mainLoop.raf) mainLoop.start(IDLE_MAIN); }
 
@@ -311,12 +350,7 @@
   var FR = {};
   Object.keys(SEQ).forEach(function (k) {
     FR[k] = [];
-    for (var n = 1; n <= SEQ[k].n; n++) {
-      var im = new Image();
-      im.src = 'assets/menu/seq/' + k + '/' + pad(n) + '.jpg';
-      if (im.decode) im.decode().catch(function () {});
-      FR[k].push(im);
-    }
+    for (var n = 1; n <= SEQ[k].n; n++) FR[k].push(want('assets/menu/seq/' + k + '/' + pad(n) + '.jpg', k === 'open' ? 0 : 90));
   });
   function seqReady(k) { return FR[k] && FR[k].every(function (im) { return im.complete && im.naturalWidth > 0; }); }
 
@@ -365,14 +399,20 @@
     var sc = SC[b.alt];
     if (!sc || SCF[b.alt]) return;
     var arr = [];
-    for (var n = 1; n <= sc.n; n++) { var im = new Image(); im.src = 'assets/menu/sc/' + sc.seq + '/' + pad(n) + '.jpg'; predecode(im); arr.push(im); }
+    var pr = 10 + secIdx(b.alt) * 3;
+    for (var n = 1; n <= sc.n; n++) arr.push(want('assets/menu/sc/' + sc.seq + '/' + pad(n) + '.jpg', pr));
     SCF[b.alt] = arr;
-    var bg = new Image(); bg.src = sc.bg;
+    want(sc.bg, pr);
+    /* sahnedeki fotoğraflar (videoların yedek kareleri dahil) */
+    (sc.els || []).forEach(function (e) {
+      if (e[0] === 'foto' && e[6] && e[6].src) want(e[6].src.replace(/\.mp4$/i, '.jpg'), pr + 1);
+    });
   });
+  loaderGo();
   /* kareler ilk geçişte takılmasın diye önceden çözülür */
-  function predecode(im) {
+  function predecode(im) {   /* yüklendikten sonra çağrılır */
     if (im.decode) { im.decode().catch(function () {}); return; }
-    im.addEventListener('load', function () { var c = document.createElement('canvas'); c.width = c.height = 2; c.getContext('2d').drawImage(im, 0, 0, 2, 2); });
+    try { var c = document.createElement('canvas'); c.width = c.height = 2; c.getContext('2d').drawImage(im, 0, 0, 2, 2); } catch (e) {}
   }
   function framesReady(arr) { return arr && arr.every(function (im) { return im.complete && im.naturalWidth > 0; }); }
 

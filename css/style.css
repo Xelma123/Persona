@@ -118,6 +118,8 @@ img { -webkit-user-drag: none; }
   animation: startIn .55s var(--pop) both 1.3s;
 }
 .i-start .rn { animation: pulse 1.6s ease-in-out infinite 2s; }
+/* kareler inene kadar buton soluk, nabız yok */
+.i-start.loading .rn { opacity: .45; filter: grayscale(1); animation: none; }
 @keyframes startIn { from { opacity: 0; transform: translateX(-50%) scale(.3) rotate(-12deg); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
 @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06) rotate(-1deg); } }
 .i-hint {

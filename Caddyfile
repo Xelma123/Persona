@@ -1,0 +1,13 @@
+# Railway PORT değişkenini verir; yoksa 8080
+:{$PORT:8080} {
+	root * /srv
+
+	# kareler, görseller, videolar: tarayıcıda 1 gün saklanır (tekrar açılış anında olur)
+	header Cache-Control "public, max-age=86400"
+
+	# sayfa, kod ve stil: her açılışta yenisi var mı diye bakılır
+	@dyn path / /index.html /metin.html /js/* /css/*
+	header @dyn Cache-Control "no-cache"
+
+	file_server
+}
