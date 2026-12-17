@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Konuşma Metni — Persona 5</title>
+<style>
+  :root { --red: #e60012; --ink: #111; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f4f1ec; color: var(--ink); font: 19px/1.65 Bahnschrift, "Segoe UI", Arial, sans-serif; }
+  header { background: var(--red); color: #fff; padding: 34px 48px 28px; }
+  header h1 { margin: 0; font: 400 52px/1 Impact, "Arial Black", sans-serif; letter-spacing: .02em; }
+  header p { margin: 10px 0 0; font-size: 18px; }
+  .stats { display: inline-flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+  .stats span { background: #111; padding: 6px 14px; font: 400 20px/1 Impact, sans-serif; letter-spacing: .05em; }
+  main { max-width: 900px; margin: 0 auto; padding: 30px 28px 80px; }
+  .bar { display: flex; gap: 12px; margin-bottom: 26px; }
+  .bar a, .bar button { font: 400 18px/1 Impact, sans-serif; letter-spacing: .06em; background: #111; color: #fff; border: 0; padding: 10px 18px; text-decoration: none; cursor: pointer; }
+  section { margin: 0 0 30px; }
+  h2 { font: 400 32px/1 Impact, "Arial Black", sans-serif; margin: 34px 0 6px; display: flex; gap: 12px; align-items: center; }
+  h2 b { background: var(--red); color: #fff; padding: 4px 10px 2px; }
+  .desc { color: #666; margin: 0 0 12px; font-style: italic; }
+  .sl { background: #fff; border-left: 6px solid var(--red); padding: 14px 20px 14px; margin: 12px 0; box-shadow: 4px 4px 0 rgba(0,0,0,.06); }
+  .sl h3 { margin: 0 0 6px; font: 600 14px/1 Bahnschrift, Arial, sans-serif; letter-spacing: .12em; color: var(--red); text-transform: uppercase; }
+  .sl p { margin: 0; }
+  .sl small { color: #888; }
+  @media print {
+    body { background: #fff; font-size: 13pt; }
+    header { background: #fff; color: #000; border-bottom: 4px solid #000; padding: 0 0 12px; }
+    header .stats span { background: #fff; color: #000; border: 1px solid #000; }
+    .bar { display: none; }
+    main { padding: 10px 0; max-width: none; }
+    .sl { box-shadow: none; border-left-color: #000; break-inside: avoid; }
+    h2 b { background: #000; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>KONUŞMA METNİ</h1>
+  <p id="sub"></p>
+  <div class="stats" id="stats"></div>
+</header>
+<main>
+  <div class="bar"><a href="index.html">◀ SUNUMA DÖN</a><button onclick="print()">YAZDIR / PDF</button></div>
+  <div id="list"></div>
+</main>
+<script src="js/content.js"></script>
+<script>
+  const D = window.SUNUM, B = D.bolumler;
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const fill = t => String(t ?? '').replace(/\{sunan\}/g, D.sunan || '[adın]');
+  const words = t => (String(t || '').trim().match(/\S+/g) || []).length;
+  const label = s => s.baslik || (s.buyuk || s.soz || s.kime || s.tur || '').replace(/\n/g, ' ');
+  let total = 0, slides = 0;
+  document.getElementById('list').innerHTML = B.map((b, i) => {
+    const inner = b.slaytlar.map((s, k) => {
+      const w = words(fill(s.not)); total += w; slides++;
+      return `<div class="sl"><h3>Slayt ${k + 1} · ${esc(label(s))}</h3><p>${esc(fill(s.not || '—'))}</p></div>`;
+    }).join('');
+    return `<section><h2><b>${String(i + 1).padStart(2, '0')}</b>${esc(b.ad)}</h2><p class="desc">${esc(b.aciklama || '')}</p>${inner}</section>`;
+  }).join('');
+  const min = w => { const m = w / 120; return `${Math.floor(m)} dk ${String(Math.round((m % 1) * 60)).padStart(2, '0')} sn`; };
+  document.getElementById('sub').textContent = `${D.sinav || ''}${D.sunan ? ' · ' + D.sunan : ''}`;
+  document.getElementById('stats').innerHTML =
+    `<span>${B.length} BÖLÜM</span><span>${slides} SLAYT</span><span>${total} KELİME</span><span>≈ ${min(total)} (dakikada 120 kelime)</span>`;
+</script>
+</body>
+</html>

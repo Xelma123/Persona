@@ -1,0 +1,6 @@
+# yerel ayarlar ve geçici dosyalar
+.claude/
+Thumbs.db
+desktop.ini
+.DS_Store
+*.tmp
