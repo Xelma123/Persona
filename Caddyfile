@@ -1,13 +1,24 @@
 # Railway PORT değişkenini verir; yoksa 8080
 :{$PORT:8080} {
 	root * /srv
+	encode gzip
 
-	# kareler, görseller, videolar: tarayıcıda 1 gün saklanır (tekrar açılış anında olur)
-	header Cache-Control "public, max-age=86400"
+	# kareler, görseller, videolar: tarayıcıda saklanır (tekrar açılış anında olur)
+	@medya path /assets/*
+	header @medya Cache-Control "public, max-age=86400, stale-while-revalidate=604800"
 
-	# sayfa, kod ve stil: her açılışta yenisi var mı diye bakılır
-	@dyn path / /index.html /metin.html /js/* /css/*
-	header @dyn Cache-Control "no-cache"
+	# sayfa, kod ve stil: her açılışta yenisi var mı diye bakılır.
+	# (İki kural birbirini dışlamalı: koşulsuz bir kural en son çalışıp bunu ezer.)
+	@kod not path /assets/*
+	header @kod Cache-Control "no-cache"
 
-	file_server
+	# bulunamayan dosyanın yanıtı saklanmaz
+	handle_errors {
+		header Cache-Control "no-store"
+		respond "{err.status_code}" {err.status_code}
+	}
+
+	file_server {
+		hide Caddyfile Dockerfile
+	}
 }

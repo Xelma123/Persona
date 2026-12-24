@@ -5,13 +5,10 @@
    şekildeki kutularla örtüp Türkçe içeriği yazar.
 
    Öğe biçimi: [tür, x, y, genişlik, yükseklik, açı, ayarlar]
-     'b'     → yazılı kutu   { bg, fg, f:'imp'|'body'|'heavy', s:yazı boyu, t:yazı, a:'l'|'c'|'r', it:eğik }
-     'ill'   → anlatıcı çizim çerçevesi { key }
+     'foto'  → fotoğraf / video kartı { src, cap:başlık, not:kısa hatırlatma }
+     'b'     → yazı { bg, fg, f:'imp'|'body'|'heavy'|'desc', s:yazı boyu, t:yazı, a:'l' (sola yasla), it:eğik }
      'sahne' → COMMAND yazısının yerine gelen "SAHNE" paneli
-     'row'   → görev satırı { bg, stamp, t, grade }
-     'pr'    → persona satırı { bg, sub, t }
-     'rn'    → fidye notu harfleri { t, mode, s, sel }
-     'panel' → siyah bilgi paneli { title, t, ill }
+     'rn'    → fidye notu harfleri { t, mode, s, sel, al:'l', pop }
    n: geçişteki kare sayısı, cover: Türkçe örtülerin geldiği kare (0'dan sayılır),
    idle: geçiş bitince ileri-geri oynayan boşta döngünün kare sayısı
    Koordinatlar 1920x1080 sahneye göredir.
@@ -35,8 +32,8 @@ window.SAHNELER = {
   conf: {
     bg: 'assets/menu/sub/conf.jpg', seq: 'conf', n: 29, cover: 23, idle: 11,
     els: [
-      ['foto', 1244, 304, 360, 203, -2, { src: 'assets/gorseller/02-leblanc.jpg', cap: 'Sojiro’nun kafesi', not: 'Tavan arasında kalıyor. Sojiro: “Sorun çıkarırsan seni geri gönderirim.”' }],
-      ['foto', 1590, 326, 310, 178, 3, { src: 'assets/gorseller/02-uygulama.jpg', cap: 'Silinmeyen uygulama', not: 'Telefonda kendiliğinden beliriyor, silse de geri geliyor.' }],
+      ['foto', 1226, 304, 346, 195, -2, { src: 'assets/gorseller/02-leblanc.jpg', cap: 'Sojiro’nun kafesi', not: 'Tavan arasında kalıyor. Sojiro: “Sorun çıkarırsan seni geri gönderirim.”' }],
+      ['foto', 1592, 326, 310, 178, 3, { src: 'assets/gorseller/02-uygulama.jpg', cap: 'Silinmeyen uygulama', not: 'Telefonda kendiliğinden beliriyor, silse de geri geliyor.' }],
       ['b', 146, 898, 720, 170, -3, { fg: '#fff', f: 'desc', s: 33, a: 'l', t: 'Kadife Oda\'nın efendisi. “Özgürlüğe giden rehabilitasyon” adı altında seni izler ve sana yol gösterir.' }]
     ]
   },
@@ -47,8 +44,8 @@ window.SAHNELER = {
     bg: 'assets/menu/sub/stats.jpg', seq: 'stats', n: 24, cover: 12, idle: 8,
     els: [
       ['b', 290, 178, 540, 88, -7.5, { fg: '#0a0a0a', f: 'imp', s: 62, it: 1, t: 'OKULUN İLK GÜNÜ' }],
-      ['foto', 52, 340, 380, 214, -3, { src: 'assets/gorseller/03-okul.jpg', cap: 'Yağmurlu ilk gün', not: 'Kamoshida Ann’i arabasına alıyor. Ryuji: “Okulu kendi şatosu sanıyor.”' }],
-      ['foto', 456, 330, 400, 225, 2, { src: 'assets/gorseller/03-sato.mp4', cap: 'Okulun yerinde bir şato', not: 'Uygulama bu sözleri duyup kendiliğinden çalışıyor; Ren ve Ryuji şatoda.' }]
+      ['foto', 44, 340, 372, 209, -3, { src: 'assets/gorseller/03-okul.jpg', cap: 'Yağmurlu ilk gün', not: 'Kamoshida Ann’i arabasına alıyor. Ryuji: “Okulu kendi şatosu sanıyor.”' }],
+      ['foto', 436, 330, 384, 216, 2, { src: 'assets/gorseller/03-sato.mp4', cap: 'Okulun yerinde bir şato', not: 'Uygulama bu sözleri duyup kendiliğinden çalışıyor; Ren ve Ryuji şatoda.' }]
     ]
   },
 
@@ -93,10 +90,10 @@ window.SAHNELER = {
     bg: 'assets/menu/sub/request.jpg', seq: 'request', n: 27, cover: 15, idle: 10,
     els: [
       ['b', 900, 286, 760, 56, -0.8, { fg: '#fff', f: 'imp', s: 44, a: 'l', t: 'KALBİNİ ÇALACAĞIZ' }],
-      ['foto', 800, 388, 440, 227, -2, { src: 'assets/gorseller/07-ann.mp4', cap: 'Ann de uyanıyor', not: 'Kamoshida’nın gözünde bir oyuncak olduğunu görünce maskesini söküyor.' }],
-      ['foto', 1310, 382, 320, 229, 3, { src: 'assets/gorseller/07-kart.jpg', cap: 'Çağrı kartı', not: 'Hazine sis gibi; kart asılınca somutlaşıyor.' }],
-      ['foto', 836, 702, 420, 236, 2, { src: 'assets/gorseller/07-tac.jpg', cap: 'Hazine: taç', not: 'Kart Kamoshida’yı korkutuyor; taç ortaya çıkıyor ve çalınıyor.' }],
-      ['foto', 1350, 700, 410, 208, -2, { src: 'assets/gorseller/07-canavar.jpg', cap: 'Canavar Kamoshida', not: 'Ann onu öldürmüyor: “Git ve suçlarını itiraf et.” Taç madalyaya dönüşüyor.' }]
+      ['foto', 800, 384, 430, 214, -2, { src: 'assets/gorseller/07-ann.mp4', cap: 'Ann de uyanıyor', not: 'Kamoshida’nın gözünde bir oyuncak olduğunu görünce maskesini söküyor.' }],
+      ['foto', 1310, 380, 320, 212, 3, { src: 'assets/gorseller/07-kart.jpg', cap: 'Çağrı kartı', not: 'Hazine sis gibi; kart asılınca somutlaşıyor.' }],
+      ['foto', 836, 686, 420, 212, 2, { src: 'assets/gorseller/07-tac.jpg', cap: 'Hazine: taç', not: 'Kart Kamoshida’yı korkutuyor; taç ortaya çıkıyor ve çalınıyor.' }],
+      ['foto', 1350, 684, 410, 200, -2, { src: 'assets/gorseller/07-canavar.jpg', cap: 'Canavar Kamoshida', not: 'Ann onu öldürmüyor: “Git ve suçlarını itiraf et.” Taç madalyaya dönüşüyor.' }]
     ]
   },
 

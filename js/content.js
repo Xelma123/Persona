@@ -5,13 +5,7 @@
    • Konuşma metni: senin yazdığın metin, paragraflarına göre bölümlere dağıtıldı.
    • Görseller ve ekrandaki kısa etiketler: js/scenes.js
    • Sahne slaytının alanları:
-       baslik    → sahnenin büyük başlığı
-       gorsel    → oyun ekran görüntüsü (assets/gorseller/ içine koy)
-       cizim     → görsel yoksa gösterilecek hazır anlatıcı çizim
-       ipucu     → o görsel için hangi anın ekran görüntüsünü almalısın
-       satirlar  → ekranda görünen kısa açıklamalar (en fazla 2-3 kısa satır)
-       kisiler   → "kim kimdir" etiketleri [{ad, rol}]
-       sema      → hiç bilmeyen biri için basit şema: kutular arası oklar
+       baslik    → metin.html sayfasındaki başlık
        not       → o sahnede SÖYLEYECEĞİN metin (N tuşuyla açılır,
                    metin.html sayfasında toplu görünür)
    ===================================================================== */

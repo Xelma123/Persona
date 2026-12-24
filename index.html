@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Persona 5 — Kamoshida'ya Kadar</title>
+<link rel="icon" type="image/png" href="assets/simge.png">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -22,11 +23,9 @@
 
   <!-- ================= ANA EKRAN (menü + sahneler) ================= -->
   <section id="main" class="screen">
-    <!-- arka plan: menü ekran görüntüsü (yoksa yedek çizim) -->
-    <div class="bg-fb" id="bgFb"></div>
+    <!-- arka plan: menü ekran görüntüsü -->
     <img class="bg-shot" id="bgShot" src="assets/menu/menu-still.jpg" alt="">
     <canvas class="bg-cv" id="bgCv" width="1920" height="1080"></canvas>
-    <img class="bg-sub" id="bgSub" src="assets/menu/sub-still.jpg" alt="">
     <!-- oyunun geçiş kareleri (sağ taraf, yazıların altında) -->
     <canvas class="fx-right" id="fxRight" width="1920" height="1080"></canvas>
 
@@ -36,13 +35,11 @@
     <div class="o-ph" id="oPh"></div>
     <div class="o-tag" id="oTag"><div class="t1" id="oT1"></div><div class="t2" id="oT2"></div></div>
     <div class="o-num" id="oNum"></div>
-    <div class="o-head" id="oHead"><div class="h1" id="oH1"></div><div class="h2" id="oH2"></div></div>
     <div class="o-cmd" id="oCmd"><div class="c1" id="oC1"></div><div class="c2"><span id="oC2"></span></div></div>
     <div class="o-nav" id="oNav">
       <button type="button" class="o-btn" id="oPrev"><b>◀</b>GERİ</button>
       <button type="button" class="o-btn" id="oNext"><b>▶</b>İLERİ</button>
     </div>
-
 
     <!-- sol panel -->
     <div class="panel" id="panel">
@@ -53,10 +50,6 @@
         <div class="p-time" id="pTime"><span class="lbl" id="pTimeL"></span><span class="v" id="pTimeV">00:00</span></div>
         <div class="p-hint">Bir sahneye dokun</div>
       </div>
-
-      <div class="p-scene" id="pScene"></div>
-
-      <div class="p-wipe" id="pWipe"><div class="b b1"></div><div class="b b2"></div><div class="b b3"></div></div>
     </div>
     <svg class="p-edge" viewBox="0 0 1920 1080" aria-hidden="true">
       <polyline class="e1" id="pEdge1"/><polyline class="e2" id="pEdge2"/>
@@ -97,7 +90,6 @@
 
 <script src="js/content.js"></script>
 <script src="js/ransom.js"></script>
-<script src="js/art.js"></script>
 <script src="js/sfx.js"></script>
 <script src="js/scenes.js"></script>
 <script src="js/app.js"></script>

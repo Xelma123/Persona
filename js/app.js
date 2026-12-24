@@ -48,27 +48,67 @@
 
   /* ---------------------------------------------- yükleyici
      İnternetten açılınca yüzlerce kare aynı anda istenirse hepsi birlikte geç iner.
-     Kareler sunum sırasına göre (önce menü açılışı, sonra 1., 2. bölüm…) aynı anda
-     6 tane indirilir; girişte yüzde görünür, her şey inince SUNUMA BAŞLA açılır. */
-  var LOADER = { q: [], total: 0, done: 0, busy: 0, finished: false };
+     Kareler ve videolar sunum sırasına göre (önce menü açılışı, sonra 1., 2. bölüm…)
+     aynı anda 6 tane indirilir; girişte yüzde görünür, her şey inince SUNUMA BAŞLA
+     açılır. Sonrasında internet kesilse bile sunum sürer. İnmeyen dosya yeniden denenir. */
+  var LOADER = { q: [], total: 0, done: 0, busy: 0, finished: false, t0: Date.now(), taps: 0 };
+  var VID = {};   /* video yolu → belleğe inmiş kopyasının adresi */
   function want(url, prio) {
     var im = new Image();
     LOADER.q.push({ im: im, url: url, prio: prio });
     LOADER.total++;
     return im;
   }
+  function wantVideo(url, prio) {
+    /* klasörden (file://) açılınca gerek yok: video zaten diskte */
+    if (location.protocol === 'file:' || !window.URL || !URL.createObjectURL) return;
+    LOADER.q.push({ url: url, prio: prio });
+    LOADER.total++;
+  }
+  function loadOne(it, cb) {
+    var tries = 0, timer = 0, over = false;
+    function end() { if (over) return; over = true; clearTimeout(timer); cb(); }
+    function watch() { clearTimeout(timer); timer = setTimeout(again, 30000); }
+    function again() {
+      clearTimeout(timer);
+      if (over) return;
+      if (tries >= 3) end(); else timer = setTimeout(go, 700 * tries);
+    }
+    function go() {
+      var url = it.url + (tries ? '?r=' + tries : '');
+      tries++;
+      watch();
+      if (it.im) { it.im.src = url; return; }
+      var x = new XMLHttpRequest();
+      x.open('GET', url);
+      x.responseType = 'blob';
+      x.onprogress = function () { if (!over) watch(); };
+      x.onload = function () {
+        if (x.status !== 200 || !x.response) { again(); return; }
+        if (!VID[it.url]) VID[it.url] = URL.createObjectURL(x.response);
+        end();
+      };
+      x.onerror = again;
+      x.send();
+    }
+    if (it.im) {
+      it.im.onload = function () { predecode(it.im); end(); };
+      it.im.onerror = again;
+    }
+    go();
+  }
   function loaderPump() {
     while (LOADER.busy < 6 && LOADER.q.length) {
-      (function (it) {
-        LOADER.busy++;
-        var fin = function () { LOADER.busy--; LOADER.done++; loaderUI(); loaderPump(); };
-        it.im.onload = function () { predecode(it.im); fin(); };
-        it.im.onerror = fin;
-        it.im.src = it.url;
-      })(LOADER.q.shift());
+      LOADER.busy++;
+      loadOne(LOADER.q.shift(), function () { LOADER.busy--; LOADER.done++; loaderUI(); loaderPump(); });
     }
-    if (!LOADER.q.length && !LOADER.busy && !LOADER.finished) { LOADER.finished = true; loaderUI(); }
+    if (!LOADER.q.length && !LOADER.busy && !LOADER.finished) {
+      LOADER.finished = true; loaderUI();
+      /* menünün yazıları görünmeden hazırlanır; açılış animasyonunun ortasında kare atlanmasın */
+      if (st.scr === 'intro') $('#main').classList.add('hazirla');
+    }
   }
+  function loaderPct() { return '%' + Math.floor(LOADER.done * 100 / Math.max(1, LOADER.total)); }
   function loaderGo() {
     LOADER.q.sort(function (a, b) { return a.prio - b.prio; });
     loaderUI(); loaderPump();
@@ -77,13 +117,13 @@
     var h = $('#iHint'), b = $('#iStart');
     if (!h || !b) return;
     if (LOADER.finished) { h.textContent = G.ipucu || 'DOKUN ya da ENTER'; b.classList.remove('loading'); return; }
-    h.textContent = 'YÜKLENİYOR %' + Math.floor(LOADER.done * 100 / Math.max(1, LOADER.total));
+    h.textContent = 'YÜKLENİYOR ' + loaderPct();
     b.classList.add('loading');
   }
 
   var st = { scr: 'intro', mode: 'menu', sel: 0, sec: 0, busy: false, notes: false, t0: 0 };
   function show(id) {
-    $$('.screen').forEach(function (s) { s.classList.toggle('active', s.id === id); });
+    $$('.screen').forEach(function (s) { s.classList.toggle('active', s.id === id); s.classList.remove('hazirla'); });
     st.scr = id;
   }
 
@@ -110,19 +150,26 @@
 
   function start() {
     if (st.scr !== 'intro' || st.busy) return;
-    /* kareler inmeden başlarsa geçişler oynamaz: yükleme bitene kadar bekle */
-    if (!LOADER.finished) { toast('YÜKLENİYOR %' + Math.floor(LOADER.done * 100 / Math.max(1, LOADER.total)) + ' · BİRAZ BEKLE'); return; }
+    /* kareler inmeden başlarsa geçişler oynamaz: yükleme bitene kadar bekle.
+       İnternet çok yavaşsa kilitli kalmasın: 20 sn'den sonra 3 basışta yine de başlar */
+    if (!LOADER.finished) {
+      var kalan = Date.now() - LOADER.t0 < 20000 ? 0 : 3 - (++LOADER.taps);
+      if (LOADER.taps < 3) {
+        toast('YÜKLENİYOR ' + loaderPct() + (kalan ? ' · BEKLEMEDEN BAŞLAMAK İÇİN ' + kalan + ' KEZ DAHA BAS' : ' · BİRAZ BEKLE'));
+        return;
+      }
+    }
     st.busy = true;
     SFX.unlock();
     SFX.play('baslat');
     if (D.tamEkran !== false) goFull();
+    keepAwake();
     $('#intro').classList.add('go');
     sleep(380).then(function () {
       st.t0 = Date.now();
-      if (seqReady('open')) {
-        return playSeq('open', { full: true, swap: function () { show('main'); enterMenu(); var iv = $('#iVid'); if (iv.pause) iv.pause(); } })
-      }
-      return wipe($('#wipe'), function () { show('main'); enterMenu(); });
+      var gir = function () { show('main'); enterMenu(); $('#iVid').pause(); };
+      if (seqReady('open')) return playSeq('open', { full: true, swap: gir });
+      return wipe($('#wipe'), gir);
     }).then(function () { SFX.startMusic(); st.busy = false; });
   }
 
@@ -136,7 +183,6 @@
   (function buildMain() {
     $('#pEdge1').setAttribute('points', EDGE.map(function (p) { return p.join(','); }).join(' '));
     $('#pEdge2').setAttribute('points', EDGE.map(function (p) { return (p[0] + 18) + ',' + p[1]; }).join(' '));
-    $('#bgFb').innerHTML = ART.emblem();
     $('#bgShot').onerror = function () { this.style.display = 'none'; };
     /* sağ taraf oyundaki hâliyle kalır; Türkçe kutular yalnız istenirse */
     if (!D.menuYazilari) $('#main').classList.add('orig');
@@ -195,21 +241,16 @@
   window.addEventListener('touchstart', function () { touchMode = true; }, { passive: true });
 
   function setOverlays() {
-    var menu = st.mode === 'menu';
-    var i = menu ? st.sel : st.sec, b = B[i] || {};
-    $('#oT1').textContent = menu ? (E.menu || 'MENÜ') : ('SAHNE ' + pad(i + 1) + '/' + pad(B.length));
-    $('#oT2').textContent = menu ? (E.menuAlt || 'BİR SAHNE SEÇ') : b.ad;
+    var i = st.sel, b = B[i] || {};
+    $('#oT1').textContent = E.menu || 'MENÜ';
+    $('#oT2').textContent = E.menuAlt || 'BİR SAHNE SEÇ';
     restartClass($('#oTag'), 'flip');
     kids($('#oNum'), rn(pad(i + 1), { mode: 'out', seed: 'num' + i, rot: 8, mixCase: false, cls: 'pop' }));
-    kids($('#oC1'), rn(E.komut || 'SAHNE', { mode: 'out', seed: 'cmd', rot: 5, cls: menu ? '' : 'pop' }));
+    kids($('#oC1'), rn(E.komut || 'SAHNE', { mode: 'out', seed: 'cmd', rot: 5 }));
     $('#oC2').textContent = b.aciklama || '';
-    if (!menu) {
-      $('#oH1').textContent = 'SAHNE ' + pad(i + 1) + ' / ' + pad(B.length);
-      kids($('#oH2'), rn(b.ad, { mode: 'out', seed: 'head' + i, rot: 5, cls: 'pop' }));
-    }
     restartClass($('#oC2'), 'flip');
     $('#pMark').textContent = pad(i + 1);
-    $('#oPrev').style.visibility = (menu && st.sel === 0) ? 'hidden' : '';
+    $('#oPrev').style.visibility = i === 0 ? 'hidden' : '';
     if (st.notes) updateNotes();
   }
 
@@ -274,8 +315,6 @@
   function enterMenu() {
     startIdle();
     st.mode = 'menu';
-    $('#panel').classList.remove('scene'); $('#main').classList.remove('scene');
-    $('#wedge').classList.remove('off');
     $$('.mi').forEach(function (m, k) { m.classList.toggle('sel', k === st.sel); m.classList.remove('go'); restartClass(m, 'mi'); });
     setOverlays();
     W.cur = null;
@@ -344,13 +383,12 @@
 
   /* ------------------------------------------------ oyunun gerçek geçişleri (kare kare) */
   /* n: kare sayısı, at: arkadaki ekranın değiştiği kare.
-     open/enter: "at" karesine kadar TAM EKRAN, sonra yalnız sağ tarafta biter.
-     back: baştan sona yalnız sağ tarafta oynar. */
-  var SEQ = { open: { n: 19, at: 10 }, enter: { n: 14, at: 7 }, back: { n: 9, at: 5 } };
+     open (menünün açılışı): "at" karesine kadar TAM EKRAN, sonra yalnız sağ tarafta biter. */
+  var SEQ = { open: { n: 19, at: 10 } };
   var FR = {};
   Object.keys(SEQ).forEach(function (k) {
     FR[k] = [];
-    for (var n = 1; n <= SEQ[k].n; n++) FR[k].push(want('assets/menu/seq/' + k + '/' + pad(n) + '.jpg', k === 'open' ? 0 : 90));
+    for (var n = 1; n <= SEQ[k].n; n++) FR[k].push(want('assets/menu/seq/' + k + '/' + pad(n) + '.jpg', 0));
   });
   function seqReady(k) { return FR[k] && FR[k].every(function (im) { return im.complete && im.naturalWidth > 0; }); }
 
@@ -405,7 +443,9 @@
     want(sc.bg, pr);
     /* sahnedeki fotoğraflar (videoların yedek kareleri dahil) */
     (sc.els || []).forEach(function (e) {
-      if (e[0] === 'foto' && e[6] && e[6].src) want(e[6].src.replace(/\.mp4$/i, '.jpg'), pr + 1);
+      if (e[0] !== 'foto' || !e[6] || !e[6].src) return;
+      want(e[6].src.replace(/\.mp4$/i, '.jpg'), pr + 1);
+      if (/\.mp4$/i.test(e[6].src)) wantVideo(e[6].src, pr + 1);
     });
   });
   loaderGo();
@@ -466,25 +506,6 @@
       if (o.r) d.classList.add('pill');
       if (o.s) d.style.fontSize = o.s + 'px';
       if (o.t) d.textContent = o.t;
-    } else if (t === 'pr') {
-      d.classList.add('pr');
-      if (o.bg && o.bg !== '#000') d.classList.add('red');
-      d.innerHTML = '<span class="sub">' + esc(o.sub) + '</span><span class="main">' + esc(o.t) + '</span>';
-    } else if (t === 'row') {
-      d.classList.add('row');
-      if (o.bg && o.bg !== '#000') d.classList.add('red');
-      d.innerHTML = '<span class="stamp">' + esc(o.stamp) + '</span><span class="txt">' + esc(o.t) + '</span><span class="grade">' + esc(o.grade || '') + '</span>';
-    } else if (t === 'panel') {
-      d.classList.add('panel');
-      var html = '';
-      if (o.title) html += '<div class="p-title"></div>';
-      if (o.ill) html += '<div class="p-ill">' + ART.scene(o.ill) + (ctx.gorsel ? '<img src="' + esc(ctx.gorsel) + '" alt="" onerror="this.parentNode.removeChild(this)">' : '') + '</div>';
-      if (o.t) html += '<div class="p-txt">' + esc(o.t) + '</div>';
-      d.innerHTML = html;
-      if (o.title) d.querySelector('.p-title').appendChild(rn(o.title, { mode: 'box', seed: 'pt' + o.title, rot: 7, mixCase: false }));
-    } else if (t === 'ill') {
-      d.classList.add('ill');
-      d.innerHTML = '<div class="in">' + ART.scene(o.key) + (ctx.gorsel ? '<img src="' + esc(ctx.gorsel) + '" alt="" onerror="this.parentNode.removeChild(this)">' : '') + '</div>';
     } else if (t === 'sahne') {
       d.classList.add('sahne');
       /* sade: büyük SAHNE + tek satır "06 / 08 · KALP HIRSIZLARI" (yorum cümlesi yok) */
@@ -503,7 +524,7 @@
       d.classList.add('foto');
       var isVid = /\.mp4$/i.test(o.src || '');
       var media = isVid
-        ? '<video src="' + esc(o.src) + '" poster="' + esc(o.src.replace(/\.mp4$/i, '.jpg')) + '" muted loop autoplay playsinline preload="auto"></video>'
+        ? '<video src="' + esc(VID[o.src] || o.src) + '" poster="' + esc(o.src.replace(/\.mp4$/i, '.jpg')) + '" muted loop autoplay playsinline preload="auto"></video>'
         : '<img src="' + esc(o.src) + '" alt="">';
       d.innerHTML = '<div class="in">' + media + '<div class="yok-t">GÖRSEL EKLE<br><span>' + esc(o.src) + '</span></div></div>' +
         (o.cap || o.not ? '<div class="cap">' + (o.cap ? '<b>' + esc(o.cap) + '</b>' : '') +
@@ -521,12 +542,11 @@
   function renderSub(i) {
     var b = B[i], sc = SC[b.alt];
     st.sec = i; st.mode = 'scene';
-    var slide = (b.slaytlar && b.slaytlar[0]) || {};
     $('#subBg').src = sc.bg;
     var host = $('#subOv');
     kids(host);
     $('#sub').classList.remove('leaving', 'snap');
-    var ctx = { i: i, b: b, gorsel: slide.gorsel };
+    var ctx = { i: i, b: b };
     sc.els.forEach(function (spec, k) { host.appendChild(ovEl(spec, k, ctx)); });
     $$('.ov', host).forEach(function (el) {
       if (el.classList.contains('f-imp') || el.classList.contains('f-body')) fitText(el);
@@ -554,7 +574,7 @@
     var fr = SCF[B[i].alt];
     return sleep(130).then(function () {
       m.classList.remove('go');
-      if (!framesReady(fr)) return wipe($('#wipe'), function () { show('sub'); renderSub(i); });
+      if (!framesReady(fr)) return wipe($('#wipe'), function () { show('sub'); renderSub(i); subLoop.start(IDLE_SUB[B[i].alt]); });
       var sub = $('#sub'), cv = $('#subFx'), covered = false;
       cv.getContext('2d').drawImage(fr[0], 0, 0, 1920, 1080);
       cv.classList.add('on');
@@ -579,9 +599,11 @@
   function leaveSub(after) {
     var b = B[st.sec], sc = SC[b.alt], fr = SCF[b.alt];
     var sub = $('#sub'), cv = $('#subFx');
+    /* kartlar silinir: menüdeyken arkada video oynamaya devam etmesin */
+    var bitir = function () { after(); kids($('#subOv')); };
     subLoop.stop();
     sub.classList.add('leaving');
-    if (!framesReady(fr)) return sleep(150).then(function () { return wipe($('#wipe'), after); });
+    if (!framesReady(fr)) return sleep(150).then(function () { return wipe($('#wipe'), bitir); });
     cv.getContext('2d').drawImage(fr[sc.cover], 0, 0, 1920, 1080);
     cv.classList.add('on');
     return playFrames(fr, { canvas: cv, from: sc.cover, to: 0 }).then(function () {
@@ -590,7 +612,7 @@
       fx.style.opacity = '1';
       fx.classList.add('on');
       cv.classList.remove('on');
-      after();
+      bitir();
       return fadeFx(220);
     });
   }
@@ -628,46 +650,6 @@
     if (st.busy) return;
     if (st.scr === 'sub') backToMenu(st.sec);
     else if (st.scr === 'main') select(st.sel - 1);
-  }
-
-  /* ------------------------------------------------ sahne çizimi */
-  function renderScene(i) {
-    st.mode = 'scene'; st.sec = i;
-    var b = B[i], s = (b.slaytlar && b.slaytlar[0]) || {};
-    var host = $('#pScene');
-    var who = (s.kisiler || []).map(function (k, j) {
-      return '<div class="sc-who st" style="--i:' + (3 + j) + '"><b>' + esc(k.ad) + '</b><span>' + esc(k.rol || '') + '</span></div>';
-    }).join('');
-    var sema = (s.sema || []).map(function (x, j, arr) {
-      var p = String(x).indexOf('|'), h = p >= 0 ? x.slice(0, p) : x, sub = p >= 0 ? x.slice(p + 1) : '';
-      return '<div class="sm-box ' + (j % 2 ? 'w' : '') + '"><b>' + esc(h) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>' + (j < arr.length - 1 ? '<div class="sm-arrow">▶</div>' : '');
-    }).join('');
-    host.innerHTML =
-      '<div class="sc-head"><div class="sc-no" id="scNo"></div><div class="sc-title" id="scTitle"></div></div>' +
-      '<div class="sc-shadow st" style="--i:0"></div>' +
-      '<div class="sc-fig st" style="--i:0"><div class="in">' + (s.cizim ? ART.scene(s.cizim) : '') +
-        (s.gorsel ? '<img src="' + esc(s.gorsel) + '" alt="" onerror="this.parentNode.removeChild(this)">' : '') +
-        '</div></div><div class="sc-whos">' + who + '</div><div class="sc-end" id="scEnd"></div>' +
-      '<div class="sc-lines">' + (s.satirlar || []).map(function (t, j) {
-        return '<div class="sc-line st" style="--i:' + (1 + j) + ';transform:rotate(' + [-1, .8, -.6][j % 3] + 'deg)">' + esc(t) + '</div>';
-      }).join('') + (sema ? '<div class="sc-sema st" style="--i:4">' + sema + '</div>' : '') + '</div>' +
-      '<div class="sc-nav">' +
-        '<button type="button" class="sc-btn prev" id="scPrev">◀ GERİ</button>' +
-        '<button type="button" class="sc-btn menu" id="scMenu">MENÜ</button>' +
-        '<button type="button" class="sc-btn next" id="scNext"' + (i >= B.length - 1 ? ' disabled' : '') + '>' + (i >= B.length - 1 ? 'SON' : 'İLERİ ▶') + '</button>' +
-      '</div>';
-    kids($('#scNo'), rn(pad(i + 1), { mode: 'out', seed: 'scn' + i, rot: 8, mixCase: false, cls: 'pop' }));
-    kids($('#scTitle'), rn(s.baslik || b.ad, { mode: 'box', seed: 'sct' + i, rot: 6, cls: 'pop' }));
-    if (s.son) kids($('#scEnd'), rn(s.son, { mode: 'box', seed: 'end', rot: 7, mixCase: false, cls: 'pop' }));
-    /* başlık panele sığmazsa küçült */
-    var t = $('#scTitle'), maxW = 1000 - $('#scNo').offsetWidth - 120, f = 74;
-    for (var g = 0; g < 10 && t.scrollWidth > maxW; g++) { f *= 0.9; t.style.fontSize = f + 'px'; }
-    $('#scPrev').addEventListener('click', function (e) { e.stopPropagation(); goPrev(); });
-    $('#scMenu').addEventListener('click', function (e) { e.stopPropagation(); backToMenu(st.sec); });
-    $('#scNext').addEventListener('click', function (e) { e.stopPropagation(); goNext(); });
-    $('#panel').classList.add('scene'); $('#main').classList.add('scene');
-    setOverlays();
-    SFX.duck(true);
   }
 
   $('#subPrev').addEventListener('click', function (e) { e.stopPropagation(); goPrev(); });
@@ -736,6 +718,15 @@
       }).catch(function () {});
     } catch (e) {}
   }
+  /* konuşurken ekran kararmasın / uykuya geçmesin (destekleyen tarayıcılarda) */
+  var awake = false;
+  function wakeReq() {
+    if (!awake || !navigator.wakeLock || document.visibilityState !== 'visible') return;
+    try { navigator.wakeLock.request('screen').catch(function () {}); } catch (e) {}
+  }
+  function keepAwake() { awake = true; wakeReq(); }
+  document.addEventListener('visibilitychange', wakeReq);
+
   function toggleFull() {
     if (document.fullscreenElement || document.webkitFullscreenElement) {
       var ex = document.exitFullscreen || document.webkitExitFullscreen;
@@ -772,8 +763,8 @@
   var NEXT = ['Enter', ' ', 'ArrowRight', 'PageDown'];
   window.addEventListener('keydown', function (e) {
     var k = e.key;
-    if (e.ctrlKey || e.altKey || e.metaKey) return;
-    var low = k && k.length === 1 ? k.toLocaleLowerCase('tr') : k;
+    if (!k || e.ctrlKey || e.altKey || e.metaKey) return;
+    var low = k.length === 1 ? k.toLocaleLowerCase('tr') : k;
     if (low === 'f') { toggleFull(); return; }
     if (low === 'm') { toast(SFX.toggleMute() ? 'SES KAPALI' : 'SES AÇIK'); return; }
     if (low === 'n') { st.notes = !st.notes; updateNotes(); return; }
@@ -788,16 +779,11 @@
       else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'ArrowUp' || k === 'Escape' || k === 'Backspace') backToMenu(st.sec);
       return;
     }
-    if (st.mode === 'menu') {
-      if (k === 'ArrowUp' || low === 'w') select(st.sel - 1);
-      else if (k === 'ArrowDown' || low === 's') select(st.sel + 1);
-      else if (NEXT.indexOf(k) >= 0) openScene(st.sel);
-      else if (k === 'ArrowLeft' || k === 'PageUp') select(st.sel - 1);
-      else if (/^[1-9]$/.test(k) && +k <= B.length) select(+k - 1);
-    } else {
-      if (NEXT.indexOf(k) >= 0 || k === 'ArrowDown') nextScene();
-      else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'ArrowUp' || k === 'Escape' || k === 'Backspace') backToMenu(st.sec);
-    }
+    if (k === 'ArrowUp' || low === 'w') select(st.sel - 1);
+    else if (k === 'ArrowDown' || low === 's') select(st.sel + 1);
+    else if (NEXT.indexOf(k) >= 0) openScene(st.sel);
+    else if (k === 'ArrowLeft' || k === 'PageUp') select(st.sel - 1);
+    else if (/^[1-9]$/.test(k) && +k <= B.length) select(+k - 1);
   });
 
   /* Test için: adres sonuna #menu ya da #s4 (4. sahne) */
