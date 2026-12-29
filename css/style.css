@@ -233,12 +233,12 @@ img { -webkit-user-drag: none; }
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 70;
   background: rgba(8, 8, 8, .94); border-top: 8px solid var(--red);
   padding: 24px 64px 34px; transform: translateY(105%); transition: transform .3s var(--snap);
-  max-height: 430px; overflow: auto; touch-action: pan-y;
+  max-height: 600px; overflow: auto; touch-action: pan-y;
 }
 #notes.on { transform: none; }
 .n-head { font: 400 26px/1 var(--impact); letter-spacing: .08em; color: var(--red); display: flex; justify-content: space-between; margin-bottom: 14px; }
 .n-time { color: #fff; }
-.n-body { font: 500 36px/1.4 var(--body); color: #fff; }
+.n-body { font: 500 36px/1.4 var(--body); color: #fff; white-space: pre-line; }
 
 #help { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 90; display: none; align-items: center; justify-content: center; background: rgba(0, 0, 0, .8); }
 #help.on { display: flex; }

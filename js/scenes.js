@@ -69,7 +69,7 @@ window.SAHNELER = {
       ['b', 1150, 114, 600, 52, -1, { fg: '#fff', f: 'imp', s: 40, a: 'l', t: 'KAMOSHİDA’NIN GERÇEK YÜZÜ' }],
       ['foto', 1096, 188, 360, 203, -2, { src: 'assets/gorseller/05-kamoshida.jpg', cap: 'Okulun “gururu”', not: 'Olimpiyat madalyalı koç; Ren’in sabıkasını yayan da o.' }],
       ['foto', 1478, 196, 316, 177, 3, { src: 'assets/gorseller/05-ryuji.jpg', cap: 'Ryuji uyanıyor', not: 'Kamoshida bacağını kırmış; şatoda Ryuji de uyanıyor.' }],
-      ['foto', 1340, 462, 370, 208, 1, { src: 'assets/gorseller/05-hazine.jpg', cap: 'Hazine = çarpık arzu', not: 'Çalınırsa kişi arzusundan kurtulur, yaptıklarının suçluluğunu çeker.' }],
+      ['foto', 1340, 462, 370, 208, 1, { src: 'assets/gorseller/05-hazine.jpg', cap: 'Hazine = çarpık arzu', not: 'Çalınırsa kişi arzusundan kurtulur, yaptıkları için vicdan azabı çeker.' }],
       ['sahne', 660, 752, 640, 270, -10, {}]
     ]
   },

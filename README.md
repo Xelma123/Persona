@@ -30,7 +30,7 @@
    | 07 ÇAĞRI KARTI | REQUEST | Ann'in uyanışı, kart, taç, canavar | Kırmızı şeritte "KALBİNİ ÇALACAĞIZ"; Ann (video), çağrı kartı, taç, canavar |
    | 08 KAPANIŞ | SYSTEM | İtiraf + teşekkür | İtiraf (video), Joker karesi, "DİNLEDİĞİNİZ İÇİN TEŞEKKÜRLER!" |
 
-   Konuşma notları senin metninden alındı (N tuşu ya da `metin.html`). Toplam ≈ 670 kelime (≈ 5 dk).
+   Konuşma notları senin metninden kısaltıldı (N tuşu ya da `metin.html`). Toplam ≈ 520 kelime (≈ 4 dk 20 sn).
 
 5. **Geri / sonraki sahne:** Türkçe yazılar kayarak çekilir, o butonun geçişi tersten oynar ve ana menüye dönülür. İLERİ'de imleç bir sonraki sahneye kayıp onun geçişiyle açılır.
 
